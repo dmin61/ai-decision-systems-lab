@@ -1,0 +1,148 @@
+"""Tests for the Weighted Decision Engine v1."""
+
+import pytest
+
+from decision_engine import Alternative, Criterion, DecisionEngine
+
+
+# ── Criterion tests ──────────────────────────────────────────────────────────
+
+
+class TestCriterion:
+    def test_valid_weight(self):
+        c = Criterion(name="cost", weight=0.5)
+        assert c.name == "cost"
+        assert c.weight == 0.5
+
+    def test_weight_boundaries(self):
+        assert Criterion(name="a", weight=0.0).weight == 0.0
+        assert Criterion(name="b", weight=1.0).weight == 1.0
+
+    def test_weight_below_zero_raises(self):
+        with pytest.raises(ValueError):
+            Criterion(name="bad", weight=-0.1)
+
+    def test_weight_above_one_raises(self):
+        with pytest.raises(ValueError):
+            Criterion(name="bad", weight=1.1)
+
+
+# ── Alternative tests ────────────────────────────────────────────────────────
+
+
+class TestAlternative:
+    def test_set_score(self):
+        alt = Alternative(name="Option A")
+        alt.set_score("cost", 7.0)
+        assert alt.scores["cost"] == 7.0
+
+    def test_score_below_zero_raises(self):
+        alt = Alternative(name="Option A")
+        with pytest.raises(ValueError):
+            alt.set_score("cost", -1.0)
+
+    def test_score_above_ten_raises(self):
+        alt = Alternative(name="Option A")
+        with pytest.raises(ValueError):
+            alt.set_score("cost", 10.5)
+
+
+# ── Engine tests ─────────────────────────────────────────────────────────────
+
+
+def _build_engine() -> DecisionEngine:
+    """Helper: build a simple engine with 2 criteria and 2 alternatives."""
+    engine = DecisionEngine()
+    engine.add_criterion("cost", weight=0.6)
+    engine.add_criterion("quality", weight=0.4)
+
+    a = engine.add_alternative("Option A")
+    a.set_score("cost", 8.0)
+    a.set_score("quality", 5.0)
+
+    b = engine.add_alternative("Option B")
+    b.set_score("cost", 4.0)
+    b.set_score("quality", 9.0)
+
+    return engine
+
+
+class TestDecisionEngine:
+    def test_score_calculation(self):
+        engine = _build_engine()
+        alt_a = engine.alternatives[0]
+        # (8*0.6 + 5*0.4) / (0.6+0.4) = 6.8
+        assert engine.score(alt_a) == pytest.approx(6.8)
+
+    def test_rank_order(self):
+        engine = _build_engine()
+        result = engine.rank()
+        assert result[0]["name"] == "Option A"
+        assert result[1]["name"] == "Option B"
+        assert result[0]["rank"] == 1
+        assert result[1]["rank"] == 2
+
+    def test_rank_scores(self):
+        engine = _build_engine()
+        result = engine.rank()
+        assert result[0]["score"] == pytest.approx(6.8)
+        # (4*0.6 + 9*0.4) / 1.0 = 6.0
+        assert result[1]["score"] == pytest.approx(6.0)
+
+    def test_equal_weights(self):
+        engine = DecisionEngine()
+        engine.add_criterion("x", weight=0.5)
+        engine.add_criterion("y", weight=0.5)
+
+        a = engine.add_alternative("A")
+        a.set_score("x", 10.0)
+        a.set_score("y", 0.0)
+
+        assert engine.score(a) == pytest.approx(5.0)
+
+    def test_single_criterion(self):
+        engine = DecisionEngine()
+        engine.add_criterion("only", weight=1.0)
+        a = engine.add_alternative("Solo")
+        a.set_score("only", 7.5)
+        assert engine.score(a) == pytest.approx(7.5)
+
+    def test_missing_scores_raises(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.5)
+        engine.add_alternative("Incomplete")
+        with pytest.raises(ValueError, match="missing scores"):
+            engine.rank()
+
+    def test_no_criteria_raises(self):
+        engine = DecisionEngine()
+        engine.add_alternative("A")
+        with pytest.raises(ValueError, match="criterion"):
+            engine.rank()
+
+    def test_no_alternatives_raises(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.5)
+        with pytest.raises(ValueError, match="alternative"):
+            engine.rank()
+
+    def test_three_way_ranking(self):
+        engine = DecisionEngine()
+        engine.add_criterion("speed", weight=0.3)
+        engine.add_criterion("accuracy", weight=0.7)
+
+        a = engine.add_alternative("Fast")
+        a.set_score("speed", 10.0)
+        a.set_score("accuracy", 2.0)
+
+        b = engine.add_alternative("Accurate")
+        b.set_score("speed", 3.0)
+        b.set_score("accuracy", 10.0)
+
+        c = engine.add_alternative("Balanced")
+        c.set_score("speed", 7.0)
+        c.set_score("accuracy", 7.0)
+
+        result = engine.rank()
+        names = [r["name"] for r in result]
+        assert names == ["Accurate", "Balanced", "Fast"]
