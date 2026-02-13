@@ -146,3 +146,57 @@ class TestDecisionEngine:
         result = engine.rank()
         names = [r["name"] for r in result]
         assert names == ["Accurate", "Balanced", "Fast"]
+    
+    def test_total_weight_zero_raises(self):
+        engine = DecisionEngine()
+        engine.add_criterion("x", weight=0.0)
+        engine.add_criterion("y", weight=0.0)
+
+        a = engine.add_alternative("A")
+        a.set_score("x", 5.0)
+        a.set_score("y", 5.0)
+
+        with pytest.raises(ValueError, match="total weight"):
+            engine.rank()
+
+    def test_zero_weight_criterion_does_not_change_ranking(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.6)
+        engine.add_criterion("quality", weight=0.4)
+
+        a = engine.add_alternative("A")
+        a.set_score("cost", 8.0); a.set_score("quality", 5.0)
+
+        b = engine.add_alternative("B")
+        b.set_score("cost", 4.0); b.set_score("quality", 9.0)
+
+        base = [r["name"] for r in engine.rank()]
+
+        # Add a criterion with zero weight
+        engine.add_criterion("noise", weight=0.0)
+        a.set_score("noise", 0.0)
+        b.set_score("noise", 10.0)
+
+        after = [r["name"] for r in engine.rank()]
+        assert base == after
+
+    def test_criteria_order_invariance(self):
+        e1 = DecisionEngine()
+        e1.add_criterion("cost", weight=0.6)
+        e1.add_criterion("quality", weight=0.4)
+
+        e2 = DecisionEngine()
+        e2.add_criterion("quality", weight=0.4)
+        e2.add_criterion("cost", weight=0.6)
+
+        for e in (e1, e2):
+            a = e.add_alternative("A")
+            a.set_score("cost", 8.0); a.set_score("quality", 5.0)
+            b = e.add_alternative("B")
+            b.set_score("cost", 4.0); b.set_score("quality", 9.0)
+
+        assert [r["name"] for r in e1.rank()] == [r["name"] for r in e2.rank()]
+        assert [r["score"] for r in e1.rank()] == pytest.approx([r["score"] for r in e2.rank()])
+
+
+    

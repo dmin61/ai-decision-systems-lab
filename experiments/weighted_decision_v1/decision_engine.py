@@ -64,8 +64,9 @@ class DecisionEngine:
     def score(self, alternative: Alternative) -> float:
         """Return the weighted score for a single alternative (0–10 scale)."""
         total_weight = self._total_weight()
-        if total_weight == 0:
-            return 0.0
+        if total_weight <= 0:
+            raise ValueError("total weight must be > 0")
+
         weighted_sum = sum(
             alternative.scores[c.name] * c.weight for c in self.criteria
         )
