@@ -3,6 +3,7 @@
 import pytest
 
 from decision_engine import Alternative, Criterion, DecisionEngine
+from sensitivity import weight_sensitivity
 
 
 # ── Criterion tests ──────────────────────────────────────────────────────────
@@ -197,6 +198,68 @@ class TestDecisionEngine:
 
         assert [r["name"] for r in e1.rank()] == [r["name"] for r in e2.rank()]
         assert [r["score"] for r in e1.rank()] == pytest.approx([r["score"] for r in e2.rank()])
+
+    def test_weight_sensitivity_stable_top(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.6)
+        engine.add_criterion("quality", weight=0.4)
+
+        a = engine.add_alternative("A")
+        a.set_score("cost", 9.0); a.set_score("quality", 6.0)
+
+        b = engine.add_alternative("B")
+        b.set_score("cost", 4.0); b.set_score("quality", 9.0)
+
+        report = weight_sensitivity(engine, delta=0.1)
+        assert report["baseline_top"] == "A"
+        assert report["stable_top"] is True
+
+    def test_weight_sensitivity_detects_flip(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.5)
+        engine.add_criterion("quality", weight=0.5)
+
+        a = engine.add_alternative("A")
+        a.set_score("cost", 9.0); a.set_score("quality", 5.0)
+
+        b = engine.add_alternative("B")
+        b.set_score("cost", 5.0); b.set_score("quality", 9.0)
+
+        report = weight_sensitivity(engine, delta=0.2)
+        assert report["baseline_top"] in ("A", "B")  # tie-breaking may vary
+        assert report["stable_top"] is False
+
+    def test_weight_sensitivity_flip_rate_zero_when_stable(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.6)
+        engine.add_criterion("quality", weight=0.4)
+
+        a = engine.add_alternative("A")
+        a.set_score("cost", 9.0); a.set_score("quality", 6.0)
+        b = engine.add_alternative("B")
+        b.set_score("cost", 4.0); b.set_score("quality", 9.0)
+
+        report = weight_sensitivity(engine, delta=0.1)
+        assert report["flip_rate"] == 0.0
+        assert report["drivers"] == {}
+
+    def test_weight_sensitivity_flip_rate_positive_when_unstable(self):
+        engine = DecisionEngine()
+        engine.add_criterion("cost", weight=0.5)
+        engine.add_criterion("quality", weight=0.5)
+
+        a = engine.add_alternative("A")
+        a.set_score("cost", 9.0); a.set_score("quality", 5.0)
+        b = engine.add_alternative("B")
+        b.set_score("cost", 5.0); b.set_score("quality", 9.0)
+
+        report = weight_sensitivity(engine, delta=0.2)
+        assert report["flip_rate"] > 0.0
+        assert len(report["drivers"]) > 0
+
+
+
+
 
 
     
