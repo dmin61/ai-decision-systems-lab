@@ -1,5 +1,7 @@
 Purpose: quantify how fragile the top recommendation is to weight uncertainty.
 
+baseline_top: the name of the top-ranked alternative under the original (unperturbed) weights.
+
 delta: relative perturbation applied to one criterion weight at a time (up/down), then weights are renormalized to preserve original total weight.
 
 flip_count: number of perturbation cases where the top choice differs from baseline.

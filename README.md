@@ -1,103 +1,90 @@
-AI Decision Systems Lab
-Purpose
+# AI Decision Systems Lab
+
+## Purpose
 
 A controlled research environment for designing and evaluating reliable AI-assisted decision systems.
 
 This lab focuses on:
 
-Deterministic decision modeling
+- Deterministic decision modeling
+- Explicit policy definition
+- Formal invariants
+- Sensitivity and fragility analysis
+- Evaluation-first engineering
 
-Explicit policy definition
+## Architecture (v1)
 
-Formal invariants
+### Core Engine
 
-Sensitivity and fragility analysis
-
-Evaluation-first engineering
-
-Architecture (v1)
-Core Engine
-
-experiments/weighted_decision_v1/decision_engine.py
+`experiments/weighted_decision_v1/decision_engine.py`
 
 Implements:
 
-Weighted aggregation
+- Weighted aggregation
+- Explicit weight constraints (0 ≤ weight ≤ 1)
+- Total-weight > 0 requirement
+- Deterministic ranking
 
-Explicit weight constraints (0 ≤ weight ≤ 1)
+### Payload Validator
 
-Total-weight > 0 requirement
-
-Deterministic ranking
-
-Sensitivity Layer
-
-sensitivity.py
+`experiments/weighted_decision_v1/validator.py`
 
 Implements:
 
-One-at-a-time weight perturbation
+- Structural validation of decision payloads (dict input, not exceptions)
+- Returns machine-readable error dicts with `path`, `code`, `message`
+- Checks: missing/duplicate criteria, invalid weights, missing/extra/out-of-range scores, total weight > 0
 
-Renormalization
+### Sensitivity Layer
 
-Fragility metrics:
+`experiments/weighted_decision_v1/sensitivity.py`
 
-flip_count
+Implements:
 
-flip_rate
+- One-at-a-time weight perturbation
+- Renormalization
+- Fragility metrics: `flip_count`, `flip_rate`, `drivers`
 
-drivers
+### Evaluation Artifacts
 
-Evaluation Artifacts
-
-evaluation/metrics_definition_v1.md
+`evaluation/metrics_definition_v1.md`
 
 Documents:
 
-Metric definitions
+- Metric definitions
+- Interpretations
+- Limitations
 
-Interpretations
+### Input Schema (informal template)
 
-Limitations
+`systems/schema_v1.json` — an informal template illustrating the expected payload shape. Not a formal JSON Schema.
 
-Reliability Guarantees (v1)
+## Reliability Guarantees (v1)
 
-Hard failure on undefined configurations
+- Hard failure on undefined configurations
+- Invariance under criteria reordering
+- Robustness to zero-weight criteria
+- Deterministic behavior under identical inputs
+- Explicit fragility quantification
 
-Invariance under criteria reordering
+## Design Principles
 
-Robustness to zero-weight criteria
+- Policy before implementation
+- Tests define behavior
+- No silent fallbacks
+- Deterministic core before AI layers
+- Evaluation artifacts are first-class citizens
 
-Deterministic behavior under identical inputs
+## Not Yet Included
 
-Explicit fragility quantification
+- Probabilistic weight uncertainty
+- Joint perturbations
+- Monte Carlo simulation
+- LLM-driven criteria generation
+- Explanation layer
 
-Design Principles
+## Status
 
-Policy before implementation
-
-Tests define behavior
-
-No silent fallbacks
-
-Deterministic core before AI layers
-
-Evaluation artifacts are first-class citizens
-
-Not Yet Included
-
-Probabilistic weight uncertainty
-
-Joint perturbations
-
-Monte Carlo simulation
-
-LLM-driven criteria generation
-
-Explanation layer
-
-Status
-
-Current: v1 deterministic engine + fragility metrics
-Tests: 21 passing
-Next: extended fragility modeling
+- Current: v1 deterministic engine + validator + fragility metrics
+- Tests: 28 passing
+- Next: CLI runner (`run_from_json.py`), extended fragility modeling

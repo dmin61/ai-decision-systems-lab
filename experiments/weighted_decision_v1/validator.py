@@ -1,3 +1,5 @@
+"""Payload validator — structural checks returning machine-readable errors."""
+
 from typing import Any, Dict, List
 
 
