@@ -4,6 +4,8 @@ import pytest
 
 from decision_engine import Alternative, Criterion, DecisionEngine
 from sensitivity import weight_sensitivity
+from validator import validate_payload
+
 
 
 # ── Criterion tests ──────────────────────────────────────────────────────────
@@ -258,8 +260,70 @@ class TestDecisionEngine:
         assert len(report["drivers"]) > 0
 
 
+#--- Validator tests ────────────────────────────────────────────────────────────
 
+class TestValidator:
+    def test_validator_accepts_valid_payload(self):
+        payload = {
+            "criteria": [
+                {"name": "cost", "weight": 0.6},
+                {"name": "quality", "weight": 0.4},
+            ],
+            "alternatives": [
+                {"name": "A", "scores": {"cost": 8.0, "quality": 5.0}},
+                {"name": "B", "scores": {"cost": 4.0, "quality": 9.0}},
+            ],
+        }
+        errors = validate_payload(payload)
+        assert errors == []
 
+    def test_validator_rejects_total_weight_zero(self):
+        payload = {
+            "criteria": [
+                {"name": "cost", "weight": 0.0},
+                {"name": "quality", "weight": 0.0},
+            ],
+            "alternatives": [
+                {"name": "A", "scores": {"cost": 5.0, "quality": 5.0}},
+            ],
+        }
+        errors = validate_payload(payload)
+        assert any(e["code"] == "TOTAL_WEIGHT_ZERO" for e in errors)
 
+    def test_validator_detects_missing_score(self):
+        payload = {
+            "criteria": [
+                {"name": "cost", "weight": 0.5},
+                {"name": "quality", "weight": 0.5},
+            ],
+            "alternatives": [
+                {"name": "A", "scores": {"cost": 7.0}},  # missing quality
+            ],
+        }
+        errors = validate_payload(payload)
+        assert any(e["code"] == "MISSING_SCORE" and "quality" in e["message"] for e in errors)
 
-    
+    def test_validator_rejects_unknown_criterion_score(self):
+        payload = {
+            "criteria": [
+                {"name": "cost", "weight": 1.0},
+            ],
+            "alternatives": [
+                {"name": "A", "scores": {"cost": 7.0, "speed": 9.0}},  # speed not defined
+            ],
+        }
+        errors = validate_payload(payload)
+        assert any(e["code"] == "UNKNOWN_CRITERION" and "speed" in e["message"] for e in errors)
+
+    def test_validator_rejects_score_out_of_range(self):
+        payload = {
+            "criteria": [
+                {"name": "cost", "weight": 1.0},
+            ],
+            "alternatives": [
+                {"name": "A", "scores": {"cost": 11.0}},  # out of range
+            ],
+        }
+        errors = validate_payload(payload)
+        assert any(e["code"] == "INVALID_SCORE" for e in errors)
+
