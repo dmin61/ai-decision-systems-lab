@@ -1,0 +1,16 @@
+{
+  "criteria": [
+    {
+      "name": "string",
+      "weight": "float >= 0"
+    }
+  ],
+  "alternatives": [
+    {
+      "name": "string",
+      "scores": {
+        "criterion_name": "float 0-10"
+      }
+    }
+  ]
+}
