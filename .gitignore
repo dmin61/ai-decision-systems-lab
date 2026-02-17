@@ -20,4 +20,6 @@ Thumbs.db
 # Claude
 .claude/
 
+# Generated decision results
 experiments/**/result_v*.json
+
