@@ -1,0 +1,45 @@
+{
+  "criteria": [
+    { "name": "meaning_alignment", "weight": 0.22 },
+    { "name": "intellectual_growth", "weight": 0.19 },
+    { "name": "stress_profile", "weight": 0.20 },
+    { "name": "autonomy_control", "weight": 0.15 },
+    { "name": "financial_sufficiency", "weight": 0.12 },
+    { "name": "optional_future_paths", "weight": 0.12 }
+  ],
+  "alternatives": [
+    {
+      "name": "Option A - Lifelong Learner",
+      "scores": {
+        "meaning_alignment": 8,
+        "intellectual_growth": 9,
+        "stress_profile": 9,
+        "autonomy_control": 9,
+        "financial_sufficiency": 5,
+        "optional_future_paths": 5
+      }
+    },
+    {
+      "name": "Option B - Part-time Insurance",
+      "scores": {
+        "meaning_alignment": 6,
+        "intellectual_growth": 5,
+        "stress_profile": 5,
+        "autonomy_control": 6,
+        "financial_sufficiency": 7,
+        "optional_future_paths": 6
+      }
+    },
+    {
+      "name": "Option C - Angel Investing",
+      "scores": {
+        "meaning_alignment": 6,
+        "intellectual_growth": 8,
+        "stress_profile": 6,
+        "autonomy_control": 7,
+        "financial_sufficiency": 5,
+        "optional_future_paths": 7
+      }
+    }
+  ]
+}
