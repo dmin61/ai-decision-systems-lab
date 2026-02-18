@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
-from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -13,7 +13,6 @@ from validator import validate_payload
 
 
 _VERSION_RE = re.compile(r"^result_v(\d+)\.json$")
-
 
 def _utc_now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
@@ -67,6 +66,15 @@ def run_from_payload(payload: Dict[str, Any], *, delta: float = 0.1) -> Dict[str
     }
 
 
+def _stable_payload_json(payload: Dict[str, Any]) -> str:
+    # Stable ordering so hashes are reproducible
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def run_from_json_file(
     payload_path: Path,
     *,
@@ -80,10 +88,16 @@ def run_from_json_file(
     payload = json.loads(payload_path.read_text(encoding="utf-8"))
     report = run_from_payload(payload, delta=delta)
 
+    payload_text = _stable_payload_json(payload)
+
     # Attach traceability metadata (safe, deterministic)
     report["payload_file"] = str(payload_path)
     report["decision_id"] = decision_id or out_dir.name
     report["delta"] = delta
+
+    # Embed full payload for self-contained archives
+    report["payload"] = payload
+    report["payload_sha256"] = _sha256(payload_text)
 
     out_path = _next_result_path(out_dir)
     out_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
