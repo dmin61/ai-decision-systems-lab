@@ -142,8 +142,10 @@ Output contract:
 - Valid payload:
   - `status = "ok"`
   - `fragile = true|false`
+  - `score_gap = float|null` (rank 1 score minus rank 2 score; null if only one alternative)
   - `result.ranking = [...]`
   - `result.sensitivity = {...}`
+  - `result.flip_threshold = {alt_1, alt_2, thresholds: {criterion: float|null}}`
 
 ### Evaluation Artifacts
 `evaluation/metrics_definition_v1.md`

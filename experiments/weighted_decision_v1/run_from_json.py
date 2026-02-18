@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 
 from decision_engine import DecisionEngine
-from sensitivity import weight_sensitivity
+from sensitivity import flip_threshold, weight_sensitivity
 from validator import validate_payload
 
 
@@ -54,13 +54,16 @@ def run_from_payload(payload: Dict[str, Any], *, delta: float = 0.1) -> Dict[str
     sensitivity = weight_sensitivity(engine, delta=delta)
 
     fragile = (sensitivity.get("flip_rate", 0.0) > 0.0)
+    score_gap = round(ranking[0]["score"] - ranking[1]["score"], 4) if len(ranking) >= 2 else None
 
     return {
         "status": "ok",
         "fragile": fragile,
+        "score_gap": score_gap,
         "result": {
             "ranking": ranking,
             "sensitivity": sensitivity,
+            "flip_threshold": flip_threshold(engine),
         },
         "generated_at": _utc_now_iso(),
     }

@@ -3,7 +3,7 @@
 import pytest
 
 from decision_engine import Alternative, Criterion, DecisionEngine
-from sensitivity import weight_sensitivity
+from sensitivity import flip_threshold, weight_sensitivity
 from validator import validate_payload
 
 
@@ -327,3 +327,74 @@ class TestValidator:
         errors = validate_payload(payload)
         assert any(e["code"] == "INVALID_SCORE" for e in errors)
 
+
+# ── Flip threshold tests ──────────────────────────────────────────────────────
+
+
+def _build_flippable() -> DecisionEngine:
+    """X leads via high weight on 'secondary'; Y dominates on 'primary'.
+    Analytically: scores flip when either criterion's weight reaches 0.5.
+    """
+    engine = DecisionEngine()
+    engine.add_criterion("primary", weight=0.3)
+    engine.add_criterion("secondary", weight=0.7)
+    x = engine.add_alternative("X")
+    x.set_score("primary", 2.0)
+    x.set_score("secondary", 9.0)
+    y = engine.add_alternative("Y")
+    y.set_score("primary", 9.0)
+    y.set_score("secondary", 2.0)
+    return engine
+
+
+class TestFlipThreshold:
+    def test_returns_none_for_single_alternative(self):
+        engine = DecisionEngine()
+        engine.add_criterion("c", weight=1.0)
+        a = engine.add_alternative("Solo")
+        a.set_score("c", 5.0)
+        assert flip_threshold(engine) is None
+
+    def test_identifies_top_pair(self):
+        result = flip_threshold(_build_flippable())
+        assert result["alt_1"] == "X"
+        assert result["alt_2"] == "Y"
+
+    def test_threshold_for_increasing_weight(self):
+        # Increasing "primary" weight to 0.5 causes Y to overtake X
+        # Analytical: (9-2)*x + (2-9)*(1-x) = 0 → 7x - 7 + 7x = 0 → x = 0.5
+        result = flip_threshold(_build_flippable())
+        assert result["thresholds"]["primary"] == pytest.approx(0.5, abs=1e-4)
+
+    def test_threshold_for_decreasing_weight(self):
+        # Decreasing "secondary" weight to 0.5 also causes Y to overtake X
+        result = flip_threshold(_build_flippable())
+        assert result["thresholds"]["secondary"] == pytest.approx(0.5, abs=1e-4)
+
+    def test_no_flip_when_alt1_dominates_all_criteria(self):
+        engine = DecisionEngine()
+        engine.add_criterion("c1", weight=0.5)
+        engine.add_criterion("c2", weight=0.5)
+        a = engine.add_alternative("Leader")
+        a.set_score("c1", 9.0)
+        a.set_score("c2", 9.0)
+        b = engine.add_alternative("Follower")
+        b.set_score("c1", 2.0)
+        b.set_score("c2", 2.0)
+        result = flip_threshold(engine)
+        assert result["thresholds"]["c1"] is None
+        assert result["thresholds"]["c2"] is None
+
+    def test_equal_criterion_score_gives_no_threshold(self):
+        # Equal scores on c1 → varying c1 weight can never cause a strict flip
+        engine = DecisionEngine()
+        engine.add_criterion("c1", weight=0.5)
+        engine.add_criterion("c2", weight=0.5)
+        a = engine.add_alternative("A")
+        a.set_score("c1", 5.0)
+        a.set_score("c2", 9.0)
+        b = engine.add_alternative("B")
+        b.set_score("c1", 5.0)
+        b.set_score("c2", 3.0)
+        result = flip_threshold(engine)
+        assert result["thresholds"]["c1"] is None
