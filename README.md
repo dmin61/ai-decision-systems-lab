@@ -1,5 +1,7 @@
 # AI Decision Systems Lab
 
+Start here: docs/RUNBOOK.md
+
 ## Purpose
 
 A controlled research environment for designing and evaluating reliable AI-assisted decision systems.
