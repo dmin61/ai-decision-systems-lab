@@ -122,6 +122,15 @@ Implements:
 - Renormalization
 - Fragility metrics including `flip_count`, `flip_rate`, `drivers`, `stable_top`, and `baseline_top`
 
+### Interactive Payload Builder
+`experiments/weighted_decision_v1/builder.py`
+
+Implements:
+- Interactive CLI: collects alternatives, calls Claude API to suggest criteria, elicits importance rankings, collects scores
+- Writes `payload_v1.json` to a case folder derived from alternative names
+- LLM used only for criteria suggestion; all other logic is deterministic
+- Requires: `pip install anthropic` and `ANTHROPIC_API_KEY` env var
+
 ### Runner (payload JSON → result JSON)
 `experiments/weighted_decision_v1/run_from_json.py`
 
